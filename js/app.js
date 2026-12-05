@@ -348,6 +348,8 @@
 
   // ---------- แท็บ ----------
   function showTab(name) {
+    // แท็บเงินออมไม่เกี่ยวกับเดือน: ซ่อนตัวเลือกเดือน การ์ดสรุป และปุ่มเพิ่มรายการ (ดู css .mode-savings)
+    document.body.classList.toggle('mode-savings', name === 'savings');
     var btns = document.querySelectorAll('.tab-btn[data-tab]');
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];

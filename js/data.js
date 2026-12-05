@@ -5,6 +5,8 @@ window.MoneyCore = window.MoneyCore || {};
 (function (MC) {
   var VERSION = 1;
   var TYPES = { income: true, expense: true };
+  // เงินออม: ยอดสะสมทั้งหมด แยกจากรายรับ-รายจ่ายรายเดือน (ไม่นำไปคิดในยอดคงเหลือของเดือน)
+  var SAVING_TYPES = { deposit: true, withdraw: true };
 
   var DEFAULT_CATEGORIES = [
     { id: 'exp-food', type: 'expense', name: 'อาหาร' },
@@ -43,7 +45,8 @@ window.MoneyCore = window.MoneyCore || {};
       version: VERSION,
       categories: (state.categories || []).slice(),
       transactions: (state.transactions || []).slice(),
-      budgets: budgets
+      budgets: budgets,
+      savings: (state.savings || []).slice()
     };
   }
 
@@ -78,7 +81,8 @@ window.MoneyCore = window.MoneyCore || {};
       version: VERSION,
       categories: DEFAULT_CATEGORIES.map(function (c) { return { id: c.id, type: c.type, name: c.name }; }),
       transactions: [],
-      budgets: {}
+      budgets: {},
+      savings: []
     };
   }
 
@@ -236,8 +240,107 @@ window.MoneyCore = window.MoneyCore || {};
       version: VERSION,
       categories: state.categories,
       transactions: state.transactions,
-      budgets: state.budgets
+      budgets: state.budgets,
+      savings: state.savings || []
     });
+  }
+
+  // ---------- เงินออม ----------
+  function savingSign(s) {
+    return s.type === 'withdraw' ? -s.amount : s.amount;
+  }
+
+  // ยอดเงินออมทั้งหมด (ฝาก - ถอน) ทุกวันที่ ไม่ขึ้นกับเดือน
+  function savingsTotal(state) {
+    return (state.savings || []).reduce(function (sum, s) { return sum + savingSign(s); }, 0);
+  }
+
+  // รายการเงินออมทั้งหมด เรียงใหม่ไปเก่า วันเดียวกันใช้ createdAt มากกว่าก่อน
+  function savingsList(state) {
+    return (state.savings || []).slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
+
+  function findSavingIndex(state, id) {
+    var list = state.savings || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return i;
+    }
+    return -1;
+  }
+
+  function checkSavingInput(input) {
+    input = input || {};
+    if (!SAVING_TYPES[input.type]) return fail('กรุณาเลือกฝากหรือถอน');
+    if (!isPositiveAmount(input.amount)) return fail('จำนวนเงินต้องมากกว่า 0 และมีทศนิยมไม่เกิน 2 ตำแหน่ง');
+    if (!money().isValidISODate(input.date)) return fail('วันที่ไม่ถูกต้อง');
+    var note = input.note === null || input.note === undefined ? '' : String(input.note).trim();
+    return { ok: true, value: { type: input.type, amount: input.amount, date: input.date, note: note } };
+  }
+
+  // ยอดรวมหลังแก้ต้องไม่ติดลบ (ถอนเกินเงินที่มี)
+  function checkTotal(next) {
+    if (savingsTotal(next) < 0) return fail('ยอดเงินออมจะติดลบ ถอนได้ไม่เกินเงินออมที่มี');
+    return null;
+  }
+
+  // input: {type:'deposit'|'withdraw', amount(สตางค์), date, note}  opts: {id, now} สำหรับเทส
+  function addSaving(state, input, opts) {
+    opts = opts || {};
+    var chk = checkSavingInput(input);
+    if (!chk.ok) return chk;
+    var item = {
+      id: opts.id || newId('s-'),
+      type: chk.value.type,
+      amount: chk.value.amount,
+      date: chk.value.date,
+      note: chk.value.note,
+      createdAt: typeof opts.now === 'number' ? opts.now : Date.now()
+    };
+    var next = copyState(state);
+    next.savings.push(item);
+    var bad = checkTotal(next);
+    if (bad) return bad;
+    return { ok: true, state: next, saving: item };
+  }
+
+  function updateSaving(state, id, input) {
+    var idx = findSavingIndex(state, id);
+    if (idx < 0) return fail('ไม่พบรายการเงินออมนี้');
+    var old = state.savings[idx];
+    input = input || {};
+    var chk = checkSavingInput({
+      type: 'type' in input ? input.type : old.type,
+      amount: 'amount' in input ? input.amount : old.amount,
+      date: 'date' in input ? input.date : old.date,
+      note: 'note' in input ? input.note : old.note
+    });
+    if (!chk.ok) return chk;
+    var item = {
+      id: old.id,
+      type: chk.value.type,
+      amount: chk.value.amount,
+      date: chk.value.date,
+      note: chk.value.note,
+      createdAt: old.createdAt
+    };
+    var next = copyState(state);
+    next.savings[idx] = item;
+    var bad = checkTotal(next);
+    if (bad) return bad;
+    return { ok: true, state: next, saving: item };
+  }
+
+  function deleteSaving(state, id) {
+    var idx = findSavingIndex(state, id);
+    if (idx < 0) return fail('ไม่พบรายการเงินออมนี้');
+    var next = copyState(state);
+    next.savings.splice(idx, 1);
+    var bad = checkTotal(next);
+    if (bad) return fail('ลบไม่ได้ เพราะยอดเงินออมจะติดลบ (มีรายการถอนที่ใช้เงินก้อนนี้อยู่)');
+    return { ok: true, state: next };
   }
 
   function isPlainObject(v) {
@@ -320,9 +423,36 @@ window.MoneyCore = window.MoneyCore || {};
       budgets[bk] = data.budgets[bk];
     }
 
+    // เงินออม: ไม่บังคับ ข้อมูลเก่าและไฟล์สำรองเก่าที่ไม่มีช่องนี้ถือว่ายังไม่มีเงินออม
+    var savings = [];
+    if (data.savings !== undefined && data.savings !== null) {
+      if (!Array.isArray(data.savings)) return fail('ข้อมูลเงินออมไม่ถูกต้อง');
+      var svSeen = Object.create(null);
+      for (var m = 0; m < data.savings.length; m++) {
+        var sv = data.savings[m];
+        var sn = 'เงินออมลำดับที่ ' + (m + 1);
+        if (!isPlainObject(sv)) return fail(sn + ' ไม่ถูกต้อง');
+        if (typeof sv.id !== 'string' || !sv.id) return fail(sn + ' ไม่มีรหัส');
+        if (svSeen[sv.id]) return fail('รหัสเงินออมซ้ำ: ' + sv.id);
+        svSeen[sv.id] = true;
+        if (!SAVING_TYPES[sv.type]) return fail(sn + ' มีประเภทไม่ถูกต้อง');
+        if (!isPositiveAmount(sv.amount)) return fail(sn + ' มีจำนวนเงินไม่ถูกต้อง');
+        if (!money().isValidISODate(sv.date)) return fail(sn + ' มีวันที่ไม่ถูกต้อง');
+        if (sv.note !== undefined && sv.note !== null && typeof sv.note !== 'string') return fail(sn + ' มีโน้ตไม่ถูกต้อง');
+        savings.push({
+          id: sv.id,
+          type: sv.type,
+          amount: sv.amount,
+          date: sv.date,
+          note: typeof sv.note === 'string' ? sv.note : '',
+          createdAt: typeof sv.createdAt === 'number' && isFinite(sv.createdAt) ? sv.createdAt : 0
+        });
+      }
+    }
+
     return {
       ok: true,
-      state: { version: VERSION, categories: categories, transactions: transactions, budgets: budgets }
+      state: { version: VERSION, categories: categories, transactions: transactions, budgets: budgets, savings: savings }
     };
   }
 
@@ -340,6 +470,11 @@ window.MoneyCore = window.MoneyCore || {};
     transactionsOfMonth: transactionsOfMonth,
     monthSummary: monthSummary,
     serialize: serialize,
-    validateImport: validateImport
+    validateImport: validateImport,
+    addSaving: addSaving,
+    updateSaving: updateSaving,
+    deleteSaving: deleteSaving,
+    savingsTotal: savingsTotal,
+    savingsList: savingsList
   };
 })(window.MoneyCore);

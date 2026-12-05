@@ -16,6 +16,8 @@
   --income-bg: #e6f4ec;
   --expense: #c62828;
   --expense-bg: #fbeaea;
+  --saving: #6a3fb5;
+  --saving-bg: #f1ebfb;
   --green: #2e9e57;
   --orange: #e08a00;
   --red: #d32f2f;
@@ -762,4 +764,57 @@ input[aria-invalid="true"] {
   .tx-row {
     padding: 12px 18px;
   }
+}
+
+/* ---------- เงินออม ---------- */
+.mode-savings .summary,
+.mode-savings .btn-add,
+.mode-savings .month-nav {
+  display: none;
+}
+
+.mode-savings .tab-bar {
+  margin-top: 12px;
+}
+
+.saving-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 4px solid var(--saving);
+}
+
+.saving-total {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--saving);
+  overflow-wrap: anywhere;
+}
+
+.saving-actions {
+  margin-top: 8px;
+}
+
+.saving-actions .btn {
+  flex: 1 1 120px;
+}
+
+.btn-saving {
+  color: #ffffff;
+  background: var(--saving);
+  border-color: var(--saving);
+}
+
+.btn-saving:hover {
+  background: #57319a;
+}
+
+.saving {
+  color: var(--saving);
+}
+
+.type-saving input:checked + span {
+  color: var(--saving);
+  background: var(--saving-bg);
+  border-color: var(--saving);
 }

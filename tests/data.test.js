@@ -262,3 +262,101 @@
     T.ok(bad.error.indexOf('undefined') < 0, 'ข้อความไม่มี undefined: ' + bad.error);
   });
 })();
+
+// ชุดเทส เงินออม
+(function () {
+  var T = window.MoneyTest;
+  var D = window.MoneyCore && window.MoneyCore.data;
+  var S = 'data';
+
+  function sv(state, type, amount, date, id, now) {
+    var r = D.addSaving(state, { type: type, amount: amount, date: date, note: '' }, { id: id, now: now });
+    T.ok(r.ok, 'addSaving ' + id + ' ควรสำเร็จ: ' + r.error);
+    return r.state;
+  }
+
+  T.test(S, 'เงินออม: ข้อมูลเก่าที่ไม่มีช่อง savings ยังโหลดได้ครบและเงินออมเป็น 0', function () {
+    var old = {
+      version: 1,
+      categories: [{ id: 'exp-food', type: 'expense', name: 'อาหาร' }],
+      transactions: [{ id: 't1', type: 'expense', amount: 5000, categoryId: 'exp-food', date: '2026-11-02', note: 'ข้าว', createdAt: 1 }],
+      budgets: { 'exp-food': 300000 }
+    };
+    var r = D.validateImport(JSON.stringify(old));
+    T.ok(r.ok, r.error);
+    T.eq(r.state.transactions.length, 1);
+    T.eq(r.state.transactions[0].note, 'ข้าว');
+    T.eq(r.state.budgets['exp-food'], 300000);
+    T.deepEq(r.state.savings, []);
+    T.eq(D.savingsTotal(r.state), 0);
+  });
+
+  T.test(S, 'เงินออม: ฝาก/ถอน รวมยอดทั้งหมดทุกเดือน และไม่กระทบคงเหลือรายเดือน', function () {
+    var s = D.createDefaultState();
+    s = D.addTransaction(s, { type: 'income', amount: 1000000, categoryId: 'inc-salary', date: '2026-11-01' }, { id: 't1', now: 1 }).state;
+    s = sv(s, 'deposit', 500000, '2026-10-01', 's1', 1);
+    s = sv(s, 'deposit', 200000, '2026-11-05', 's2', 2);
+    s = sv(s, 'withdraw', 100000, '2026-11-20', 's3', 3);
+    T.eq(D.savingsTotal(s), 600000);
+    T.eq(D.monthSummary(s, '2026-11').balance, 1000000, 'คงเหลือรายเดือนไม่เปลี่ยน');
+    T.deepEq(D.savingsList(s).map(function (x) { return x.id; }), ['s3', 's2', 's1']);
+  });
+
+  T.test(S, 'เงินออม: ถอนเกินยอดที่มีถูกปฏิเสธ', function () {
+    var s = sv(D.createDefaultState(), 'deposit', 10000, '2026-11-01', 's1', 1);
+    T.eq(D.addSaving(s, { type: 'withdraw', amount: 10001, date: '2026-11-02' }).ok, false);
+    T.eq(D.addSaving(s, { type: 'withdraw', amount: 10000, date: '2026-11-02' }).ok, true);
+  });
+
+  T.test(S, 'เงินออม: ข้อมูลไม่ถูกต้องถูกปฏิเสธ', function () {
+    var s = D.createDefaultState();
+    T.eq(D.addSaving(s, { type: 'x', amount: 100, date: '2026-11-01' }).ok, false, 'type');
+    T.eq(D.addSaving(s, { type: 'deposit', amount: 0, date: '2026-11-01' }).ok, false, 'amount 0');
+    T.eq(D.addSaving(s, { type: 'deposit', amount: 1.5, date: '2026-11-01' }).ok, false, 'amount ไม่ใช่จำนวนเต็มสตางค์');
+    T.eq(D.addSaving(s, { type: 'deposit', amount: 100, date: '2026-13-01' }).ok, false, 'date');
+  });
+
+  T.test(S, 'เงินออม: แก้และลบ, ลบเงินฝากที่ทำให้ยอดติดลบไม่ได้', function () {
+    var s = sv(D.createDefaultState(), 'deposit', 10000, '2026-11-01', 's1', 1);
+    s = sv(s, 'withdraw', 4000, '2026-11-02', 's2', 2);
+    var u = D.updateSaving(s, 's2', { amount: 3000, note: ' ค่าซ่อม ' });
+    T.ok(u.ok, u.error);
+    T.eq(D.savingsTotal(u.state), 7000);
+    T.eq(u.state.savings[1].note, 'ค่าซ่อม');
+    T.eq(u.state.savings[1].createdAt, 2);
+    T.eq(D.updateSaving(s, 's2', { amount: 20000 }).ok, false, 'แก้จนติดลบ');
+    T.eq(D.deleteSaving(s, 's1').ok, false, 'ลบเงินฝากจนติดลบ');
+    var d = D.deleteSaving(s, 's2');
+    T.ok(d.ok);
+    T.eq(D.savingsTotal(d.state), 10000);
+    T.eq(s.savings.length, 2, 'state เดิมไม่ถูกแก้');
+  });
+
+  T.test(S, 'เงินออม: serialize แล้ว import กลับได้ข้อมูลเดิม และรายการอื่นยังอยู่ครบ', function () {
+    var s = D.createDefaultState();
+    s = D.addTransaction(s, { type: 'expense', amount: 2500, categoryId: 'exp-food', date: '2026-11-03' }, { id: 't1', now: 5 }).state;
+    s = sv(s, 'deposit', 123456, '2026-11-01', 's1', 1);
+    var r = D.validateImport(D.serialize(s));
+    T.ok(r.ok, r.error);
+    T.deepEq(r.state.savings, s.savings);
+    T.deepEq(r.state.transactions, s.transactions);
+    s = D.addCategory(s, { type: 'expense', name: 'กาแฟ' }, { id: 'exp-coffee' }).state;
+    T.eq(s.savings.length, 1, 'การทำอย่างอื่นไม่ทำให้เงินออมหาย');
+    s = D.setBudget(s, 'exp-food', 100).state;
+    T.eq(s.savings.length, 1);
+  });
+
+  T.test(S, 'เงินออม: import ไฟล์ที่ savings เสียถูกปฏิเสธ', function () {
+    var base = { version: 1, categories: [], transactions: [], budgets: {} };
+    function bad(savings) {
+      var o = JSON.parse(JSON.stringify(base));
+      o.savings = savings;
+      return D.validateImport(JSON.stringify(o)).ok;
+    }
+    T.eq(bad({}), false, 'ไม่ใช่ array');
+    T.eq(bad([{ id: 'a', type: 'x', amount: 1, date: '2026-11-01' }]), false, 'type');
+    T.eq(bad([{ id: 'a', type: 'deposit', amount: -1, date: '2026-11-01' }]), false, 'amount');
+    T.eq(bad([{ id: 'a', type: 'deposit', amount: 1, date: '2026-11-01' }, { id: 'a', type: 'deposit', amount: 1, date: '2026-11-01' }]), false, 'id ซ้ำ');
+    T.eq(bad(null), true, 'null ถือว่าไม่มี');
+  });
+})();

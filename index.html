@@ -14,15 +14,18 @@
   sum-balance        span    ยอดคงเหลือของเดือน (เริ่มต้น ฿0.00) JS ใส่คลาส .income/.expense ตามเครื่องหมายได้
   btn-add            button  เปิดฟอร์มเพิ่มรายการ
 
-  แท็บ (ปุ่มมีคลาส .tab-btn และ data-tab="list|charts|budget|settings", ปุ่มที่ active มี aria-selected="true")
+  แท็บ (ปุ่มมีคลาส .tab-btn และ data-tab="list|charts|budget|savings|settings", ปุ่มที่ active มี aria-selected="true")
+  แท็บเงินออม: body มีคลาส .mode-savings และซ่อนส่วนที่เป็นของรายเดือน (เดือน การ์ดสรุป ปุ่มเพิ่มรายการ)
   tab-bar            nav     แถบแท็บ
   tab-btn-list       button  แท็บรายการ (data-tab="list")
   tab-btn-charts     button  แท็บกราฟ (data-tab="charts")
   tab-btn-budget     button  แท็บงบ (data-tab="budget")
+  tab-btn-savings    button  แท็บเงินออม (data-tab="savings")
   tab-btn-settings   button  แท็บตั้งค่า (data-tab="settings")
   panel-list         section panel รายการ (panel ที่ไม่ active ใช้ attribute hidden)
   panel-charts       section panel กราฟ
   panel-budget       section panel งบ
+  panel-savings      section panel เงินออม
   panel-settings     section panel ตั้งค่า
 
   panel รายการ
@@ -39,6 +42,15 @@
   budget-form        form    ฟอร์มตั้งงบ
   budget-inputs      div     container ว่างให้ JS เติมช่องกรอกงบของทุกหมวดรายจ่าย
   budget-save        button  ปุ่มบันทึกงบ (type=submit ของ budget-form)
+
+  panel เงินออม (js/ui-savings.js)
+  sv-total           span    ยอดเงินออมทั้งหมด (ฝาก - ถอน ทุกวันที่)
+  sv-deposit         button  เปิดฟอร์มฝากเงินออม
+  sv-withdraw        button  เปิดฟอร์มถอนเงินออม
+  sv-list            ul      ประวัติเงินออมทั้งหมด (li.tx-row)
+  sv-empty           p       ข้อความเมื่อยังไม่มีเงินออม
+  sv-dialog / sv-form / sv-form-title / sv-type-deposit / sv-type-withdraw
+  sv-amount / sv-amount-error / sv-date / sv-note / sv-save / sv-cancel   ฟอร์มฝาก/ถอน/แก้ไขเงินออม
 
   panel ตั้งค่า: หมวดหมู่
   cat-list-expense   ul      container รายการหมวดรายจ่าย
@@ -81,7 +93,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="รายรับรายจ่าย">
   <meta name="theme-color" content="#2457c5">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <header class="app-header">
@@ -117,6 +129,7 @@
       <button type="button" id="tab-btn-list" class="tab-btn" role="tab" data-tab="list" aria-controls="panel-list" aria-selected="true">รายการ</button>
       <button type="button" id="tab-btn-charts" class="tab-btn" role="tab" data-tab="charts" aria-controls="panel-charts" aria-selected="false">กราฟ</button>
       <button type="button" id="tab-btn-budget" class="tab-btn" role="tab" data-tab="budget" aria-controls="panel-budget" aria-selected="false">งบ</button>
+      <button type="button" id="tab-btn-savings" class="tab-btn" role="tab" data-tab="savings" aria-controls="panel-savings" aria-selected="false">เงินออม</button>
       <button type="button" id="tab-btn-settings" class="tab-btn" role="tab" data-tab="settings" aria-controls="panel-settings" aria-selected="false">ตั้งค่า</button>
     </nav>
 
@@ -161,11 +174,27 @@
       </div>
     </section>
 
+    <!-- เงินออม -->
+    <section id="panel-savings" class="panel" role="tabpanel" aria-labelledby="tab-btn-savings" hidden>
+      <div class="card saving-card">
+        <span class="card-label">เงินออมทั้งหมด</span>
+        <span id="sv-total" class="saving-total">฿0.00</span>
+        <p class="muted small">ยอดเงินเก็บสะสม แยกจากรายรับ-รายจ่ายรายเดือน</p>
+        <div class="btn-row saving-actions">
+          <button type="button" id="sv-deposit" class="btn btn-saving">+ ฝาก</button>
+          <button type="button" id="sv-withdraw" class="btn">− ถอน</button>
+        </div>
+      </div>
+      <h2 class="section-title">ประวัติเงินออม</h2>
+      <ul id="sv-list" class="tx-list"></ul>
+      <p id="sv-empty" class="empty muted">ยังไม่มีเงินออม ถ้ามีเงินเก็บอยู่แล้ว กด "+ ฝาก" แล้วใส่ยอดที่มีตอนนี้</p>
+    </section>
+
     <!-- ตั้งค่า -->
     <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
       <div class="card">
         <h2 class="section-title">สำรองข้อมูล</h2>
-        <p class="muted small">ข้อมูลเก็บอยู่ในเบราว์เซอร์นี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย ควร Export เก็บไว้เป็นระยะ</p>
+        <p class="muted small">ข้อมูลเก็บอยู่ในเบราว์เซอร์นี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย ควร Export เก็บไว้เป็นระยะ (ไฟล์ JSON รวมเงินออมด้วย)</p>
         <div class="btn-row">
           <button type="button" id="export-json" class="btn btn-primary">Export JSON</button>
           <button type="button" id="export-csv" class="btn">Export CSV</button>
@@ -248,14 +277,56 @@
     </form>
   </dialog>
 
+  <!-- ฟอร์มฝาก/ถอนเงินออม -->
+  <dialog id="sv-dialog" class="dialog" aria-labelledby="sv-form-title">
+    <form id="sv-form" class="tx-form" novalidate>
+      <h2 id="sv-form-title" class="dialog-title">ฝากเงินออม</h2>
+
+      <fieldset class="type-switch">
+        <legend class="field-label">ประเภท</legend>
+        <label class="type-option type-saving">
+          <input type="radio" id="sv-type-deposit" name="sv-type" value="deposit" checked>
+          <span>ฝากเข้า</span>
+        </label>
+        <label class="type-option type-expense">
+          <input type="radio" id="sv-type-withdraw" name="sv-type" value="withdraw">
+          <span>ถอนออก</span>
+        </label>
+      </fieldset>
+
+      <div class="field">
+        <label class="field-label" for="sv-amount">จำนวนเงิน (บาท)</label>
+        <input type="text" id="sv-amount" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-describedby="sv-amount-error">
+        <p id="sv-amount-error" class="error-text" aria-live="polite"></p>
+      </div>
+
+      <label class="field">
+        <span class="field-label">วันที่</span>
+        <input type="date" id="sv-date">
+      </label>
+
+      <label class="field">
+        <span class="field-label">โน้ต (ไม่บังคับ)</span>
+        <input type="text" id="sv-note" maxlength="200" autocomplete="off" placeholder="เช่น ยอดยกมา, ออมประจำเดือน">
+      </label>
+
+      <div class="btn-row dialog-actions">
+        <button type="button" id="sv-cancel" class="btn">ยกเลิก</button>
+        <button type="submit" id="sv-save" class="btn btn-primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
   <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
 
-  <script src="js/money.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/reports.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/ui-charts.js"></script>
-  <script src="js/ui-budget.js"></script>
-  <script src="js/ui-settings.js"></script>
+  <!-- ?v= ต้องเพิ่มทุกครั้งที่แก้ไฟล์ js/css เพื่อให้มือถือโหลดไฟล์ใหม่พร้อมกันทั้งชุด -->
+  <script src="js/money.js?v=2"></script>
+  <script src="js/data.js?v=2"></script>
+  <script src="js/reports.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
+  <script src="js/ui-charts.js?v=2"></script>
+  <script src="js/ui-budget.js?v=2"></script>
+  <script src="js/ui-savings.js?v=2"></script>
+  <script src="js/ui-settings.js?v=2"></script>
 </body>
 </html>
