@@ -140,23 +140,22 @@
     App.toast(input.type === 'withdraw' ? 'บันทึกการถอนแล้ว' : 'บันทึกเงินออมแล้ว');
   }
 
-  function onListClick(ev) {
-    var btn = ev.target.closest ? ev.target.closest('button.tx-item') : null;
-    if (btn) openEdit(btn.dataset.id);
+  // ลบรายการเงินออม id (ถามก่อน) คืน true ถ้าลบสำเร็จ
+  function deleteById(id) {
+    if (!id) return false;
+    if (!window.confirm('ลบรายการเงินออมนี้?')) return false;
+    var res = D.deleteSaving(App.getState(), id);
+    if (!res.ok) {
+      App.toast(res.error, 'error');
+      return false;
+    }
+    if (!App.commit(res.state)) return false;
+    App.toast('ลบรายการเงินออมแล้ว');
+    return true;
   }
 
   function onDelete() {
-    if (!editingId) return;
-    if (!window.confirm('ลบรายการเงินออมนี้?')) return;
-    var res = D.deleteSaving(App.getState(), editingId);
-    if (!res.ok) {
-      App.toast(res.error, 'error');
-      return;
-    }
-    if (App.commit(res.state)) {
-      closeDialog();
-      App.toast('ลบรายการเงินออมแล้ว');
-    }
+    if (deleteById(editingId)) closeDialog();
   }
 
   function bind() {
@@ -172,7 +171,7 @@
     $('sv-type-withdraw').addEventListener('change', function () {
       if (!editingId) $('sv-form-title').textContent = 'ถอนเงินออม';
     });
-    $('sv-list').addEventListener('click', onListClick);
+    window.Swipe.attach($('sv-list'), { onTap: openEdit, onEdit: openEdit, onDelete: deleteById });
   }
 
   App.registerView(render);

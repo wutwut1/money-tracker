@@ -32,7 +32,8 @@
   panel-settings     section panel ตั้งค่า
 
   panel รายการ
-  tx-list            ul      container รายการของเดือน (JS เติม li.tx-day หัววัน + li.tx-row > button.tx-item แตะเพื่อแก้ไข)
+  tx-list            ul      container รายการของเดือน (JS เติม li.tx-day หัววัน + li.tx-row > div.tx-swipe-actions + button.tx-item)
+                             แตะแถว = แก้ไข, ปัดซ้าย = เผยปุ่ม แก้ไข/ลบ, ปัดขวา = ปิด (js/swipe.js)
   tx-empty           p       ข้อความ "ยังไม่มีรายการในเดือนนี้" (JS สลับ hidden)
 
   panel กราฟ
@@ -99,7 +100,7 @@
   <meta name="theme-color" content="#ffffff">
   <!-- ตั้งธีมก่อนวาดหน้า กันจอกะพริบสีขาว (รายชื่อธีมอยู่ใน js/theme.js) -->
   <script>try { var t = localStorage.getItem('money-tracker-theme'); if (t === 'dark') { document.documentElement.setAttribute('data-theme', t); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a212b'); } } catch (e) {}</script>
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
   <header class="app-header">
@@ -340,14 +341,15 @@
   <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
 
   <!-- ?v= ต้องเพิ่มทุกครั้งที่แก้ไฟล์ js/css เพื่อให้มือถือโหลดไฟล์ใหม่พร้อมกันทั้งชุด -->
-  <script src="js/theme.js?v=5"></script>
-  <script src="js/money.js?v=5"></script>
-  <script src="js/data.js?v=5"></script>
-  <script src="js/reports.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
-  <script src="js/ui-charts.js?v=5"></script>
-  <script src="js/ui-budget.js?v=5"></script>
-  <script src="js/ui-savings.js?v=5"></script>
-  <script src="js/ui-settings.js?v=5"></script>
+  <script src="js/theme.js?v=9"></script>
+  <script src="js/money.js?v=9"></script>
+  <script src="js/data.js?v=9"></script>
+  <script src="js/reports.js?v=9"></script>
+  <script src="js/swipe.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
+  <script src="js/ui-charts.js?v=9"></script>
+  <script src="js/ui-budget.js?v=9"></script>
+  <script src="js/ui-savings.js?v=9"></script>
+  <script src="js/ui-settings.js?v=9"></script>
 </body>
 </html>

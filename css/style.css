@@ -1315,3 +1315,148 @@ main.container {
     right: calc(50% - 360px + 20px);
   }
 }
+
+/* ---------- ปัดแถวรายการ (js/swipe.js) ---------- */
+.tx-row {
+  position: relative;
+  overflow: hidden;
+}
+
+.tx-swipe-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+}
+
+.tx-swipe-actions button {
+  width: 74px; /* 2 ปุ่ม = 148px ต้องตรงกับ ACTION_W ใน js/swipe.js */
+  padding: 0 4px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #ffffff;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.swipe-edit {
+  background: var(--primary);
+}
+
+.swipe-delete {
+  background: var(--red);
+}
+
+.tx-swipe-actions button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -5px;
+}
+
+.tx-item {
+  position: relative;
+  z-index: 1;
+  background: var(--surface);
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s ease;
+}
+
+.tx-item.dragging {
+  transition: none;
+}
+
+.tx-item.swiped {
+  box-shadow: 4px 0 12px rgba(0, 0, 0, 0.12);
+}
+
+.tx-item:hover,
+.tx-item:active {
+  background: var(--surface);
+}
+
+@media (hover: hover) {
+  .tx-item:hover {
+    background: var(--hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-item {
+    transition: none;
+  }
+}
+
+/* ปุ่มหลังแถวซ่อนสนิทตอนแถวปิด (js/swipe.js ใส่ .reveal ตอนเลื่อน) */
+.tx-swipe-actions {
+  visibility: hidden;
+}
+
+.tx-row.reveal .tx-swipe-actions {
+  visibility: visible;
+}
+
+/* ปุ่ม แก้ไข/ลบ ตอนปัด: โค้งมน กะทัดรัด เว้นระยะจากขอบ (ความกว้างรวม 136px = ACTION_W ใน js/swipe.js) */
+.tx-swipe-actions {
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.tx-swipe-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 56px;
+  height: 48px;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  border-radius: 14px;
+  transform: scale(0.85);
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.tx-row.reveal .tx-swipe-actions button {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.tx-swipe-actions svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.swipe-edit {
+  background: var(--primary);
+}
+
+.swipe-delete {
+  background: var(--red);
+}
+
+.tx-swipe-actions button:active {
+  filter: brightness(0.92);
+}
+
+.tx-item.swiped {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-swipe-actions button {
+    transition: none;
+  }
+}

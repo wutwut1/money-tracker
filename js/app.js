@@ -180,10 +180,26 @@
     return text;
   }
 
-  // แถวรายการ: ทั้งแถวเป็นปุ่ม แตะแล้วเปิดฟอร์มแก้ไข (ปุ่มลบอยู่ในฟอร์ม)
+  // แถวรายการ: ทั้งแถวเป็นปุ่ม แตะแล้วเปิดฟอร์มแก้ไข / ปัดซ้ายเผยปุ่ม แก้ไข-ลบ (js/swipe.js)
   // ใช้ร่วมกับแท็บเงินออม: opts {id, icon, iconClass, title, sub, amountText, amountClass, label}
+  var SVG_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+  var SVG_DELETE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+
   function makeRow(opts) {
     var li = makeEl('li', 'tx-row');
+    var acts = makeEl('div', 'tx-swipe-actions');
+    acts.setAttribute('aria-hidden', 'true');
+    [['edit', 'แก้ไข', 'swipe-edit', SVG_EDIT], ['delete', 'ลบ', 'swipe-delete', SVG_DELETE]].forEach(function (a) {
+      var b = makeEl('button', a[2]);
+      b.innerHTML = a[3]; // ไอคอนคงที่ในโค้ด ไม่ใช่ข้อมูลผู้ใช้
+      b.appendChild(makeEl('span', null, a[1]));
+      b.type = 'button';
+      b.tabIndex = -1;
+      b.dataset.action = a[0];
+      b.dataset.id = opts.id;
+      acts.appendChild(b);
+    });
+    li.appendChild(acts);
     var btn = makeEl('button', 'tx-item');
     btn.type = 'button';
     btn.dataset.id = opts.id;
@@ -375,23 +391,22 @@
     });
   }
 
-  function onListClick(ev) {
-    var btn = ev.target.closest ? ev.target.closest('button.tx-item') : null;
-    if (btn) openEdit(btn.dataset.id);
+  // ลบรายการ id (ถามก่อน) คืน true ถ้าลบสำเร็จ
+  function deleteById(id) {
+    if (!id) return false;
+    if (!window.confirm('ลบรายการนี้?')) return false;
+    var res = D.deleteTransaction(state, id);
+    if (!res.ok) {
+      toast(res.error, 'error');
+      return false;
+    }
+    if (!commit(res.state)) return false;
+    toast('ลบรายการแล้ว');
+    return true;
   }
 
   function onDelete() {
-    if (!editingId) return;
-    if (!window.confirm('ลบรายการนี้?')) return;
-    var res = D.deleteTransaction(state, editingId);
-    if (!res.ok) {
-      toast(res.error, 'error');
-      return;
-    }
-    if (commit(res.state)) {
-      closeDialog();
-      toast('ลบรายการแล้ว');
-    }
+    if (deleteById(editingId)) closeDialog();
   }
 
   // ---------- แท็บ ----------
@@ -422,7 +437,7 @@
     $('tx-form').addEventListener('submit', onSubmit);
     $('tx-type-expense').addEventListener('change', function () { fillCategories('expense'); });
     $('tx-type-income').addEventListener('change', function () { fillCategories('income'); });
-    $('tx-list').addEventListener('click', onListClick);
+    window.Swipe.attach($('tx-list'), { onTap: openEdit, onEdit: openEdit, onDelete: deleteById });
     // แท็บอื่นบันทึกข้อมูล → โหลดข้อมูลล่าสุดมาแสดง (e.key === null คือมีการล้าง storage)
     window.addEventListener('storage', function (e) {
       if (e.key === STORAGE_KEY || e.key === null) reloadFromStorage();
