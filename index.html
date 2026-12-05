@@ -7,6 +7,7 @@
   month-prev         button  ไปเดือนก่อนหน้า
   month-next         button  ไปเดือนถัดไป
   month-label        span    ข้อความชื่อเดือนไทย + ปี พ.ศ. (เช่น "พฤศจิกายน 2569")
+  theme-toggle       button  ปุ่มไอคอนเล็กมุมขวาบน สลับธีม (js/theme.js)
 
   การ์ดสรุป
   sum-income         span    ยอดรายรับรวมของเดือน (เริ่มต้น ฿0.00)
@@ -92,8 +93,10 @@
   <link rel="icon" type="image/png" href="icons/favicon.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="รายรับรายจ่าย">
-  <meta name="theme-color" content="#2457c5">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <meta name="theme-color" content="#ffffff">
+  <!-- ตั้งธีมก่อนวาดหน้า กันจอกะพริบสีขาว (รายชื่อธีมอยู่ใน js/theme.js) -->
+  <script>try { var t = localStorage.getItem('money-tracker-theme'); if (t === 'dark') { document.documentElement.setAttribute('data-theme', t); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a212b'); } } catch (e) {}</script>
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <header class="app-header">
@@ -104,6 +107,10 @@
         <span id="month-label" class="month-label" aria-live="polite">-</span>
         <button type="button" id="month-next" class="btn btn-icon" aria-label="เดือนถัดไป" title="เดือนถัดไป">&#8250;</button>
       </div>
+      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม">
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      </button>
     </div>
   </header>
 
@@ -320,13 +327,14 @@
   <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
 
   <!-- ?v= ต้องเพิ่มทุกครั้งที่แก้ไฟล์ js/css เพื่อให้มือถือโหลดไฟล์ใหม่พร้อมกันทั้งชุด -->
-  <script src="js/money.js?v=2"></script>
-  <script src="js/data.js?v=2"></script>
-  <script src="js/reports.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
-  <script src="js/ui-charts.js?v=2"></script>
-  <script src="js/ui-budget.js?v=2"></script>
-  <script src="js/ui-savings.js?v=2"></script>
-  <script src="js/ui-settings.js?v=2"></script>
+  <script src="js/theme.js?v=4"></script>
+  <script src="js/money.js?v=4"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/reports.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+  <script src="js/ui-charts.js?v=4"></script>
+  <script src="js/ui-budget.js?v=4"></script>
+  <script src="js/ui-savings.js?v=4"></script>
+  <script src="js/ui-settings.js?v=4"></script>
 </body>
 </html>

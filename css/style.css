@@ -22,6 +22,17 @@
   --orange: #e08a00;
   --red: #d32f2f;
   --track: #e6e9ef;
+  --hover: #eef1f6;
+  --focus: rgba(36, 87, 197, 0.45);
+  --danger-border: #efc4c4;
+  --saving-btn: #6a3fb5;
+  --saving-btn-hover: #57319a;
+  --overlay: rgba(20, 30, 50, 0.45);
+  --shadow-lg: 0 10px 40px rgba(20, 30, 50, 0.25);
+  --toast-bg: #1c2430;
+  --toast-text: #ffffff;
+  --toast-error-bg: #9f1d1d;
+  --header-bg: rgba(255, 255, 255, 0.92);
   --radius: 12px;
   --shadow: 0 1px 3px rgba(20, 30, 50, 0.08);
   --font: system-ui, -apple-system, "Segoe UI", "Leelawadee UI", Tahoma, "Noto Sans Thai", "Sukhumvit Set", Roboto, sans-serif;
@@ -147,14 +158,14 @@ main.container {
 }
 
 .btn:hover {
-  background: #eef1f6;
+  background: var(--hover);
 }
 
 .btn:focus-visible,
 .tab-btn:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(36, 87, 197, 0.45);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -170,7 +181,7 @@ select:focus-visible {
 
 .btn-danger {
   color: var(--expense);
-  border-color: #efc4c4;
+  border-color: var(--danger-border);
 }
 
 .btn-danger:hover {
@@ -651,7 +662,7 @@ input[aria-invalid="true"] {
 }
 
 .type-option input:focus-visible + span {
-  outline: 3px solid rgba(36, 87, 197, 0.45);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -665,11 +676,11 @@ input[aria-invalid="true"] {
   background: var(--surface);
   border: 0;
   border-radius: var(--radius);
-  box-shadow: 0 10px 40px rgba(20, 30, 50, 0.25);
+  box-shadow: var(--shadow-lg);
 }
 
 .dialog::backdrop {
-  background: rgba(20, 30, 50, 0.45);
+  background: var(--overlay);
 }
 
 .tx-form {
@@ -700,8 +711,8 @@ input[aria-invalid="true"] {
   width: calc(100% - 24px);
   max-width: 480px;
   padding: 12px 16px;
-  color: #ffffff;
-  background: #1c2430;
+  color: var(--toast-text);
+  background: var(--toast-bg);
   border-radius: 10px;
   box-shadow: 0 6px 24px rgba(20, 30, 50, 0.3);
   transform: translate(-50%, 20px);
@@ -720,7 +731,8 @@ input[aria-invalid="true"] {
 
 .toast.error,
 .toast.warn {
-  background: #9f1d1d;
+  color: #ffffff;
+  background: var(--toast-error-bg);
 }
 
 /* ---------- จอคอม ---------- */
@@ -801,12 +813,12 @@ input[aria-invalid="true"] {
 
 .btn-saving {
   color: #ffffff;
-  background: var(--saving);
-  border-color: var(--saving);
+  background: var(--saving-btn);
+  border-color: var(--saving-btn);
 }
 
 .btn-saving:hover {
-  background: #57319a;
+  background: var(--saving-btn-hover);
 }
 
 .saving {
@@ -817,4 +829,147 @@ input[aria-invalid="true"] {
   color: var(--saving);
   background: var(--saving-bg);
   border-color: var(--saving);
+}
+
+/* ---------- ธีม ---------- */
+/* ธีมสว่างคือค่าใน :root ด้านบน ธีมอื่นเขียนทับตัวแปรสีเท่านั้น */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f141b;
+  --surface: #1a212b;
+  --text: #e6eaf0;
+  --muted: #9aa5b4;
+  --border: #2c3542;
+  --primary: #3f74de;
+  --primary-hover: #5687ea;
+  --primary-text: #ffffff;
+  --income: #4cc47a;
+  --income-bg: #15301f;
+  --expense: #f07171;
+  --expense-bg: #3a1d20;
+  --saving: #b39af5;
+  --saving-bg: #2a2242;
+  --saving-btn: #7050cc;
+  --saving-btn-hover: #8264da;
+  --green: #3fb26a;
+  --orange: #f0a020;
+  --red: #ef5350;
+  --track: #2a323d;
+  --hover: #242d39;
+  --focus: rgba(110, 155, 245, 0.6);
+  --danger-border: #5c2c30;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.6);
+  --toast-bg: #e6eaf0;
+  --toast-text: #0f141b;
+  --toast-error-bg: #b3261e;
+  --header-bg: rgba(26, 33, 43, 0.92);
+}
+
+:root[data-theme="dark"] .tab-btn[aria-selected="true"],
+:root[data-theme="dark"] .tab-btn.active {
+  color: #8fb0f5;
+}
+
+/* กราฟ SVG: เส้นและตัวอักษรใช้สีของธีม */
+.pie-chart path {
+  stroke: var(--surface);
+}
+
+.bar-chart line {
+  stroke: var(--border);
+}
+
+.bar-chart text {
+  fill: var(--muted);
+}
+
+/* ปุ่มสลับธีมมุมขวาบน */
+.app-header {
+  background: var(--header-bg);
+  -webkit-backdrop-filter: saturate(160%) blur(8px);
+  backdrop-filter: saturate(160%) blur(8px);
+}
+
+/* มือถือ: แถว 1 = ชื่อแอป + ปุ่มธีม, แถว 2 = เลือกเดือน / จอกว้าง: อยู่แถวเดียว */
+.header-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "title theme"
+    "month month";
+  align-items: center;
+}
+
+.app-title { grid-area: title; }
+.month-nav { grid-area: month; justify-self: end; }
+.theme-toggle { grid-area: theme; }
+
+@media (min-width: 600px) {
+  .header-inner {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: "title month theme";
+  }
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.theme-toggle .icon-moon { stroke: none; }
+.theme-toggle .icon-sun circle { stroke: none; }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+/* เปลี่ยนธีมแบบนุ่มนวล ไม่กระชากตา */
+body,
+.app-header,
+.card,
+.tx-list,
+.empty,
+.tab-bar,
+.btn {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, .app-header, .card, .tx-list, .empty, .tab-bar, .btn, .theme-toggle {
+    transition: none;
+  }
 }
