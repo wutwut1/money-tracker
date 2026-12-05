@@ -1460,3 +1460,101 @@ main.container {
     transition: none;
   }
 }
+
+/* ---------- ปุ่มมุมขวาบน: ธีม + ตั้งค่า ---------- */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.settings-toggle .icon-gear {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-toggle.active {
+  color: var(--primary-text);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+/* ---------- การ์ดสรุปเงินออม (หน้าตาเดียวกับการ์ดสรุปเดือน แต่สีม่วง) ---------- */
+:root {
+  --hero-save-from: #8a63e0;
+  --hero-save-to: #5b36b3;
+}
+
+:root[data-theme="dark"] {
+  --hero-save-from: #6446b8;
+  --hero-save-to: #3a2478;
+}
+
+.hero-savings {
+  display: none;
+  padding: 14px 16px 16px;
+  margin-bottom: 14px;
+  color: var(--hero-text);
+  background: linear-gradient(135deg, var(--hero-save-from), var(--hero-save-to));
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(91, 54, 179, 0.28);
+}
+
+.mode-savings .hero-savings {
+  display: block;
+}
+
+.mode-savings .summary.hero {
+  display: none;
+}
+
+.mode-savings .tab-bar {
+  margin-top: 0;
+}
+
+/* แถวบนสุดให้สูงเท่าแถวเลือกเดือนของการ์ดสรุปเดือน */
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 0 0 6px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--hero-soft);
+  border-radius: 999px;
+}
+
+.hero-savings .hero-stat-value {
+  white-space: nowrap;
+}
+
+.hero-savings .hero-value {
+  font-size: 3rem; /* JS ใน ui-savings.js ปรับตามความยาวตัวเลข */
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.hero-icon-save { color: var(--saving); }
+:root[data-theme="dark"] .hero-icon-save { color: #6a3fb5; }
+
+/* ปุ่ม ฝาก / ถอน ใต้การ์ด */
+.saving-actions {
+  margin: 0 0 14px;
+}
+
+.saving-actions .btn {
+  flex: 1 1 120px;
+}

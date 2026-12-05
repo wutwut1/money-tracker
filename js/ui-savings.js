@@ -10,6 +10,19 @@
     return document.getElementById(id);
   }
 
+  // ขนาดตัวอักษรตามความยาวตัวเลข ให้ใหญ่ที่สุดที่ยังพอดีการ์ด (วัดบนจอ iPhone 13 กว้าง 390)
+  // ยอดใหญ่: ฿55,000.00 (10 ตัว) = 3rem, ฿1,000,000.00 (13) ≈ 2.85rem, ฿1,000,000,000.00 (17) ≈ 2.18rem
+  function fitSize(text) {
+    var len = Math.max(1, String(text).length);
+    return Math.max(1.5, Math.min(3, 37 / len)).toFixed(2) + 'rem';
+  }
+
+  // ยอดเล็ก (ฝากรวม/ถอนรวม): 1rem จนถึง 12 ตัว แล้วเล็กลงจนไม่ขึ้นบรรทัดใหม่
+  function fitStat(text) {
+    var len = Math.max(1, String(text).length);
+    return Math.max(0.7, Math.min(1, 12.5 / len)).toFixed(2) + 'rem';
+  }
+
   // "2026-11-26" -> "26 พ.ย. 69"
   function thaiDate(iso) {
     var day = parseInt(iso.slice(8, 10), 10);
@@ -18,7 +31,20 @@
 
   function render(state) {
     var total = D.savingsTotal(state);
-    $('sv-total').textContent = M.formatBaht(total);
+    var totalEl = $('sv-total');
+    totalEl.textContent = M.formatBaht(total);
+    totalEl.style.fontSize = fitSize(totalEl.textContent);
+    var inSum = 0;
+    var outSum = 0;
+    (state.savings || []).forEach(function (s) {
+      if (s.type === 'deposit') inSum += s.amount;
+      else outSum += s.amount;
+    });
+    [['sv-in-total', inSum], ['sv-out-total', outSum]].forEach(function (p) {
+      var el = $(p[0]);
+      el.textContent = M.formatBaht(p[1]);
+      el.style.fontSize = fitStat(el.textContent);
+    });
 
     var list = $('sv-list');
     var items = D.savingsList(state);

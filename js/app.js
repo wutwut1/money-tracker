@@ -410,17 +410,39 @@
   }
 
   // ---------- แท็บ ----------
+  // ตั้งค่าไม่มีปุ่มในแถบแท็บ เปิดจากปุ่มเฟืองมุมขวาบน
+  var PANELS = ['list', 'charts', 'budget', 'savings', 'settings'];
+  var currentTab = 'list';
+  var tabBeforeSettings = 'list';
+
   function showTab(name) {
-    // แท็บเงินออมไม่เกี่ยวกับเดือน: ซ่อนตัวเลือกเดือน การ์ดสรุป และปุ่มเพิ่มรายการ (ดู css .mode-savings)
+    currentTab = name;
+    // แท็บเงินออมไม่เกี่ยวกับเดือน: ซ่อนการ์ดสรุปเดือนและปุ่มเพิ่มรายการ แสดงการ์ดเงินออมแทน (ดู css .mode-savings)
     document.body.classList.toggle('mode-savings', name === 'savings');
+    PANELS.forEach(function (p) {
+      var panel = $('panel-' + p);
+      if (panel) panel.hidden = p !== name;
+    });
     var btns = document.querySelectorAll('.tab-btn[data-tab]');
     for (var i = 0; i < btns.length; i++) {
-      var b = btns[i];
-      var on = b.dataset.tab === name;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-      var panel = $('panel-' + b.dataset.tab);
-      if (panel) panel.hidden = !on;
+      var on = btns[i].dataset.tab === name;
+      btns[i].classList.toggle('active', on);
+      btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    var gear = $('btn-settings');
+    if (gear) {
+      gear.classList.toggle('active', name === 'settings');
+      gear.setAttribute('aria-pressed', name === 'settings' ? 'true' : 'false');
+    }
+  }
+
+  // ปุ่มเฟือง: เปิดตั้งค่า / กดอีกครั้งกลับไปแท็บเดิม
+  function toggleSettings() {
+    if (currentTab === 'settings') {
+      showTab(tabBeforeSettings);
+    } else {
+      tabBeforeSettings = currentTab;
+      showTab('settings');
     }
   }
 
@@ -447,6 +469,7 @@
     for (var i = 0; i < tabBtns.length; i++) {
       tabBtns[i].addEventListener('click', function (ev) { showTab(ev.currentTarget.dataset.tab); });
     }
+    $('btn-settings').addEventListener('click', toggleSettings);
     showTab('list');
 
     ready = true;

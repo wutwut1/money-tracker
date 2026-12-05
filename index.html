@@ -10,6 +10,7 @@
   month-next         button  ไปเดือนถัดไป
   month-label        span    ข้อความชื่อเดือนไทย + ปี พ.ศ. (เช่น "พฤศจิกายน 2569")
   theme-toggle       button  ปุ่มไอคอนเล็กมุมขวาบน สลับธีม (js/theme.js)
+  btn-settings       button  ปุ่มเฟืองมุมขวาบน เปิด/ปิดหน้าตั้งค่า (aria-pressed="true" ตอนเปิด)
 
   การ์ดสรุป
   sum-income         span    ยอดรายรับรวมของเดือน (เริ่มต้น ฿0.00)
@@ -24,12 +25,11 @@
   tab-btn-charts     button  แท็บกราฟ (data-tab="charts")
   tab-btn-budget     button  แท็บงบ (data-tab="budget")
   tab-btn-savings    button  แท็บเงินออม (data-tab="savings")
-  tab-btn-settings   button  แท็บตั้งค่า (data-tab="settings")
   panel-list         section panel รายการ (panel ที่ไม่ active ใช้ attribute hidden)
   panel-charts       section panel กราฟ
   panel-budget       section panel งบ
   panel-savings      section panel เงินออม
-  panel-settings     section panel ตั้งค่า
+  panel-settings     section panel ตั้งค่า (เปิดจากปุ่มเฟือง btn-settings ไม่มีปุ่มในแถบแท็บ)
 
   panel รายการ
   tx-list            ul      container รายการของเดือน (JS เติม li.tx-day หัววัน + li.tx-row > div.tx-swipe-actions + button.tx-item)
@@ -48,7 +48,10 @@
   budget-save        button  ปุ่มบันทึกงบ (type=submit ของ budget-form)
 
   panel เงินออม (js/ui-savings.js)
-  sv-total           span    ยอดเงินออมทั้งหมด (ฝาก - ถอน ทุกวันที่)
+  การ์ดสรุปเงินออม (section.hero.hero-savings อยู่ตำแหน่งเดียวกับการ์ดสรุปเดือน แสดงเฉพาะแท็บเงินออม)
+  sv-total           span    ยอดเงินออมทั้งหมด (ฝาก - ถอน ทุกวันที่) JS ปรับขนาดตัวอักษรตามความยาวตัวเลข
+  sv-in-total        span    ยอดฝากรวมทั้งหมด
+  sv-out-total       span    ยอดถอนรวมทั้งหมด
   sv-deposit         button  เปิดฟอร์มฝากเงินออม
   sv-withdraw        button  เปิดฟอร์มถอนเงินออม
   sv-list            ul      ประวัติเงินออมทั้งหมด (li.tx-row)
@@ -100,16 +103,21 @@
   <meta name="theme-color" content="#ffffff">
   <!-- ตั้งธีมก่อนวาดหน้า กันจอกะพริบสีขาว (รายชื่อธีมอยู่ใน js/theme.js) -->
   <script>try { var t = localStorage.getItem('money-tracker-theme'); if (t === 'dark') { document.documentElement.setAttribute('data-theme', t); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a212b'); } } catch (e) {}</script>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
   <header class="app-header">
     <div class="container header-inner">
       <h1 id="app-title" class="app-title"><img src="icons/favicon.png" alt="" class="app-logo">บัญชีรายรับรายจ่าย</h1>
-      <button type="button" id="theme-toggle" class="theme-toggle" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม">
-        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-      </button>
+      <div class="header-actions">
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+        </button>
+        <button type="button" id="btn-settings" class="theme-toggle settings-toggle" aria-label="ตั้งค่า" title="ตั้งค่า" aria-pressed="false" aria-controls="panel-settings">
+          <svg class="icon-gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -142,12 +150,37 @@
       </div>
     </section>
 
+    <section class="hero hero-savings" aria-label="สรุปเงินออม">
+      <div class="hero-top">
+        <span class="hero-badge"><span aria-hidden="true">🐷</span> เงินออมสะสม</span>
+      </div>
+      <div class="hero-balance">
+        <span class="hero-label">เงินออมทั้งหมด</span>
+        <span id="sv-total" class="hero-value">฿0.00</span>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="hero-icon hero-icon-save" aria-hidden="true">&#8595;</span>
+          <span class="hero-stat-text">
+            <span class="hero-stat-label">ฝากรวม</span>
+            <span id="sv-in-total" class="hero-stat-value">฿0.00</span>
+          </span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-icon hero-icon-out" aria-hidden="true">&#8593;</span>
+          <span class="hero-stat-text">
+            <span class="hero-stat-label">ถอนรวม</span>
+            <span id="sv-out-total" class="hero-stat-value">฿0.00</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
     <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="เมนู">
       <button type="button" id="tab-btn-list" class="tab-btn" role="tab" data-tab="list" aria-controls="panel-list" aria-selected="true">รายการ</button>
       <button type="button" id="tab-btn-charts" class="tab-btn" role="tab" data-tab="charts" aria-controls="panel-charts" aria-selected="false">กราฟ</button>
       <button type="button" id="tab-btn-budget" class="tab-btn" role="tab" data-tab="budget" aria-controls="panel-budget" aria-selected="false">งบ</button>
       <button type="button" id="tab-btn-savings" class="tab-btn" role="tab" data-tab="savings" aria-controls="panel-savings" aria-selected="false">เงินออม</button>
-      <button type="button" id="tab-btn-settings" class="tab-btn" role="tab" data-tab="settings" aria-controls="panel-settings" aria-selected="false">ตั้งค่า</button>
     </nav>
 
     <!-- รายการ -->
@@ -193,14 +226,9 @@
 
     <!-- เงินออม -->
     <section id="panel-savings" class="panel" role="tabpanel" aria-labelledby="tab-btn-savings" hidden>
-      <div class="card saving-card">
-        <span class="card-label">เงินออมทั้งหมด</span>
-        <span id="sv-total" class="saving-total">฿0.00</span>
-        <p class="muted small">ยอดเงินเก็บสะสม แยกจากรายรับ-รายจ่ายรายเดือน</p>
-        <div class="btn-row saving-actions">
-          <button type="button" id="sv-deposit" class="btn btn-saving">+ ฝาก</button>
-          <button type="button" id="sv-withdraw" class="btn">− ถอน</button>
-        </div>
+      <div class="btn-row saving-actions">
+        <button type="button" id="sv-deposit" class="btn btn-saving">+ ฝาก</button>
+        <button type="button" id="sv-withdraw" class="btn">− ถอน</button>
       </div>
       <h2 class="section-title">ประวัติเงินออม</h2>
       <ul id="sv-list" class="tx-list"></ul>
@@ -208,7 +236,7 @@
     </section>
 
     <!-- ตั้งค่า -->
-    <section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-btn-settings" hidden>
+    <section id="panel-settings" class="panel" role="region" aria-label="ตั้งค่า" hidden>
       <div class="card">
         <h2 class="section-title">สำรองข้อมูล</h2>
         <p class="muted small">ข้อมูลเก็บอยู่ในเบราว์เซอร์นี้เท่านั้น ถ้าล้างข้อมูลเบราว์เซอร์ข้อมูลจะหาย ควร Export เก็บไว้เป็นระยะ (ไฟล์ JSON รวมเงินออมด้วย)</p>
@@ -341,15 +369,15 @@
   <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
 
   <!-- ?v= ต้องเพิ่มทุกครั้งที่แก้ไฟล์ js/css เพื่อให้มือถือโหลดไฟล์ใหม่พร้อมกันทั้งชุด -->
-  <script src="js/theme.js?v=9"></script>
-  <script src="js/money.js?v=9"></script>
-  <script src="js/data.js?v=9"></script>
-  <script src="js/reports.js?v=9"></script>
-  <script src="js/swipe.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
-  <script src="js/ui-charts.js?v=9"></script>
-  <script src="js/ui-budget.js?v=9"></script>
-  <script src="js/ui-savings.js?v=9"></script>
-  <script src="js/ui-settings.js?v=9"></script>
+  <script src="js/theme.js?v=11"></script>
+  <script src="js/money.js?v=11"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/reports.js?v=11"></script>
+  <script src="js/swipe.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
+  <script src="js/ui-charts.js?v=11"></script>
+  <script src="js/ui-budget.js?v=11"></script>
+  <script src="js/ui-savings.js?v=11"></script>
+  <script src="js/ui-settings.js?v=11"></script>
 </body>
 </html>
