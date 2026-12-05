@@ -1542,7 +1542,7 @@ main.container {
 }
 
 .hero-savings .hero-value {
-  font-size: 3rem; /* JS ใน ui-savings.js ปรับตามความยาวตัวเลข */
+  font-size: 2.75rem; /* JS ใน ui-savings.js ปรับตามความยาวตัวเลข */
   white-space: nowrap;
   overflow-wrap: normal;
 }
@@ -1557,4 +1557,16 @@ main.container {
 
 .saving-actions .btn {
   flex: 1 1 120px;
+}
+
+/* การ์ดเงินออมต้องกว้าง/สูงเท่าการ์ดสรุปเดือน เพื่อให้สลับแท็บแล้วไม่มีอะไรขยับ */
+/* ความสูงบรรทัดตัวเลขล็อกไว้เท่ากับการ์ดสรุปเดือน (2.125rem x 1.2 = 2.55rem) ตัวเลขใหญ่ได้โดยกรอบไม่สูงขึ้น */
+.hero-savings .hero-value {
+  height: 2.55rem;
+  line-height: 2.55rem;
+}
+
+/* จองที่แถบเลื่อนไว้เสมอ หน้าสั้น/ยาวกว้างเท่ากัน (iPhone แถบเลื่อนลอยทับอยู่แล้ว ไม่มีผล) */
+html {
+  scrollbar-gutter: stable;
 }
