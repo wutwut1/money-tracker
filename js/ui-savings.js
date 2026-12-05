@@ -10,13 +10,6 @@
     return document.getElementById(id);
   }
 
-  function makeEl(tag, className, text) {
-    var el = document.createElement(tag);
-    if (className) el.className = className;
-    if (text !== undefined) el.textContent = text;
-    return el;
-  }
-
   // "2026-11-26" -> "26 พ.ย. 69"
   function thaiDate(iso) {
     var day = parseInt(iso.slice(8, 10), 10);
@@ -32,28 +25,18 @@
     while (list.firstChild) list.removeChild(list.firstChild);
     items.forEach(function (s) {
       var isIn = s.type === 'deposit';
-      var li = makeEl('li', 'tx-row');
-      var main = makeEl('div', 'tx-main');
-      main.appendChild(makeEl('div', 'tx-category', isIn ? 'ฝากเข้า' : 'ถอนออก'));
-      main.appendChild(makeEl('div', 'tx-meta', thaiDate(s.date)));
-      if (s.note) main.appendChild(makeEl('div', 'tx-note', s.note));
-      li.appendChild(main);
-      li.appendChild(makeEl('span', 'tx-amount ' + (isIn ? 'saving' : 'expense'),
-        (isIn ? '+' : '-') + M.formatBaht(s.amount)));
-
-      var actions = makeEl('div', 'tx-actions');
-      var btnEdit = makeEl('button', 'btn btn-small', 'แก้ไข');
-      btnEdit.type = 'button';
-      btnEdit.dataset.action = 'edit';
-      btnEdit.dataset.id = s.id;
-      var btnDel = makeEl('button', 'btn btn-small btn-danger', 'ลบ');
-      btnDel.type = 'button';
-      btnDel.dataset.action = 'delete';
-      btnDel.dataset.id = s.id;
-      actions.appendChild(btnEdit);
-      actions.appendChild(btnDel);
-      li.appendChild(actions);
-      list.appendChild(li);
+      var amountText = (isIn ? '+' : '-') + M.formatBaht(s.amount);
+      var title = isIn ? 'ฝากเข้า' : 'ถอนออก';
+      list.appendChild(App.makeRow({
+        id: s.id,
+        icon: isIn ? '🐷' : '💸',
+        iconClass: isIn ? 'tx-icon-save' : 'tx-icon-out',
+        title: title,
+        sub: thaiDate(s.date) + (s.note ? ' · ' + s.note : ''),
+        amountText: amountText,
+        amountClass: isIn ? 'saving' : 'expense',
+        label: 'แก้ไข ' + title + ' ' + amountText + ' ' + thaiDate(s.date)
+      }));
     });
     $('sv-empty').hidden = items.length > 0;
   }
@@ -93,6 +76,7 @@
   function openAdd(type) {
     editingId = null;
     $('sv-form-title').textContent = type === 'withdraw' ? 'ถอนเงินออม' : 'ฝากเงินออม';
+    $('sv-delete').hidden = true;
     setType(type);
     $('sv-amount').value = '';
     $('sv-date').value = M.todayISO();
@@ -113,6 +97,7 @@
     }
     editingId = id;
     $('sv-form-title').textContent = 'แก้ไขเงินออม';
+    $('sv-delete').hidden = false;
     setType(s.type);
     $('sv-amount').value = M.formatPlain(s.amount);
     $('sv-date').value = s.date;
@@ -156,19 +141,21 @@
   }
 
   function onListClick(ev) {
-    var btn = ev.target.closest ? ev.target.closest('button[data-action]') : null;
-    if (!btn) return;
-    var id = btn.dataset.id;
-    if (btn.dataset.action === 'edit') {
-      openEdit(id);
-    } else if (btn.dataset.action === 'delete') {
-      if (!window.confirm('ลบรายการเงินออมนี้?')) return;
-      var res = D.deleteSaving(App.getState(), id);
-      if (!res.ok) {
-        App.toast(res.error, 'error');
-        return;
-      }
-      if (App.commit(res.state)) App.toast('ลบรายการเงินออมแล้ว');
+    var btn = ev.target.closest ? ev.target.closest('button.tx-item') : null;
+    if (btn) openEdit(btn.dataset.id);
+  }
+
+  function onDelete() {
+    if (!editingId) return;
+    if (!window.confirm('ลบรายการเงินออมนี้?')) return;
+    var res = D.deleteSaving(App.getState(), editingId);
+    if (!res.ok) {
+      App.toast(res.error, 'error');
+      return;
+    }
+    if (App.commit(res.state)) {
+      closeDialog();
+      App.toast('ลบรายการเงินออมแล้ว');
     }
   }
 
@@ -176,6 +163,7 @@
     $('sv-deposit').addEventListener('click', function () { openAdd('deposit'); });
     $('sv-withdraw').addEventListener('click', function () { openAdd('withdraw'); });
     $('sv-cancel').addEventListener('click', closeDialog);
+    $('sv-delete').addEventListener('click', onDelete);
     $('sv-dialog').addEventListener('close', function () { editingId = null; });
     $('sv-form').addEventListener('submit', onSubmit);
     $('sv-type-deposit').addEventListener('change', function () {

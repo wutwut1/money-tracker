@@ -152,39 +152,83 @@
     return el;
   }
 
+  // ไอคอนของหมวดเริ่มต้น (หมวดที่เพิ่มเองใช้ตัวอักษรแรกของชื่อ) แสดงผลอย่างเดียว ไม่เก็บลงข้อมูล
+  var CAT_ICONS = {
+    'exp-food': '🍜', 'exp-travel': '🚗', 'exp-housing': '🏠', 'exp-shopping': '🛍️',
+    'exp-bills': '💡', 'exp-health': '💊', 'exp-fun': '🎬', 'exp-other': '📦',
+    'inc-salary': '💼', 'inc-side': '💰', 'inc-other': '🪙'
+  };
+  var THAI_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+
+  function catIcon(cat) {
+    if (!cat) return '•';
+    if (CAT_ICONS[cat.id]) return CAT_ICONS[cat.id];
+    return Array.from(cat.name.trim())[0] || '•';
+  }
+
+  // "2026-12-05" -> "ศุกร์ 5 ธ.ค." (+ "วันนี้"/"เมื่อวาน")
+  function dayHeading(iso) {
+    var y = parseInt(iso.slice(0, 4), 10);
+    var mo = parseInt(iso.slice(5, 7), 10);
+    var d = parseInt(iso.slice(8, 10), 10);
+    var text = THAI_DAYS[new Date(y, mo - 1, d).getDay()] + ' ' + shortThaiDate(iso);
+    var today = M.todayISO();
+    var yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    if (iso === today) text = 'วันนี้ · ' + text;
+    else if (iso === M.todayISO(yest)) text = 'เมื่อวาน · ' + text;
+    return text;
+  }
+
+  // แถวรายการ: ทั้งแถวเป็นปุ่ม แตะแล้วเปิดฟอร์มแก้ไข (ปุ่มลบอยู่ในฟอร์ม)
+  // ใช้ร่วมกับแท็บเงินออม: opts {id, icon, iconClass, title, sub, amountText, amountClass, label}
+  function makeRow(opts) {
+    var li = makeEl('li', 'tx-row');
+    var btn = makeEl('button', 'tx-item');
+    btn.type = 'button';
+    btn.dataset.id = opts.id;
+    btn.setAttribute('aria-label', opts.label);
+    btn.appendChild(makeEl('span', 'tx-icon ' + (opts.iconClass || ''), opts.icon));
+    var main = makeEl('span', 'tx-main');
+    main.appendChild(makeEl('span', 'tx-category', opts.title));
+    if (opts.sub) main.appendChild(makeEl('span', 'tx-note', opts.sub));
+    btn.appendChild(main);
+    btn.appendChild(makeEl('span', 'tx-amount ' + opts.amountClass, opts.amountText));
+    btn.appendChild(makeEl('span', 'tx-chevron', '\u203A'));
+    li.appendChild(btn);
+    return li;
+  }
+
   function renderList() {
     var list = $('tx-list');
     var txs = D.transactionsOfMonth(state, month);
     while (list.firstChild) list.removeChild(list.firstChild);
-    txs.forEach(function (t) {
+    var lastDate = null;
+    txs.forEach(function (t, i) {
+      if (t.date !== lastDate) {
+        lastDate = t.date;
+        var net = 0;
+        for (var j = i; j < txs.length && txs[j].date === t.date; j++) {
+          net += txs[j].type === 'income' ? txs[j].amount : -txs[j].amount;
+        }
+        var head = makeEl('li', 'tx-day');
+        head.appendChild(makeEl('span', 'tx-day-label', dayHeading(t.date)));
+        head.appendChild(makeEl('span', 'tx-day-total', (net > 0 ? '+' : net < 0 ? '-' : '') + M.formatBaht(Math.abs(net))));
+        list.appendChild(head);
+      }
       var cat = D.findCategory(state, t.categoryId);
-      var li = makeEl('li', 'tx-row');
-      li.dataset.id = t.id;
-
-      var main = makeEl('div', 'tx-main');
-      main.appendChild(makeEl('div', 'tx-category', cat ? cat.name : '-'));
-      main.appendChild(makeEl('div', 'tx-meta', shortThaiDate(t.date)));
-      if (t.note) main.appendChild(makeEl('div', 'tx-note', t.note));
-      li.appendChild(main);
-
       var isIncome = t.type === 'income';
-      li.appendChild(makeEl('span', 'tx-amount ' + (isIncome ? 'income' : 'expense'),
-        (isIncome ? '+' : '-') + M.formatBaht(t.amount)));
-
-      var actions = makeEl('div', 'tx-actions');
-      var btnEdit = makeEl('button', 'btn btn-small', 'แก้ไข');
-      btnEdit.type = 'button';
-      btnEdit.dataset.action = 'edit';
-      btnEdit.dataset.id = t.id;
-      var btnDel = makeEl('button', 'btn btn-small btn-danger', 'ลบ');
-      btnDel.type = 'button';
-      btnDel.dataset.action = 'delete';
-      btnDel.dataset.id = t.id;
-      actions.appendChild(btnEdit);
-      actions.appendChild(btnDel);
-      li.appendChild(actions);
-
-      list.appendChild(li);
+      var amountText = (isIncome ? '+' : '-') + M.formatBaht(t.amount);
+      list.appendChild(makeRow({
+        id: t.id,
+        icon: catIcon(cat),
+        iconClass: isIncome ? 'tx-icon-in' : 'tx-icon-out',
+        title: cat ? cat.name : '-',
+        sub: t.note,
+        amountText: amountText,
+        amountClass: isIncome ? 'income' : 'expense',
+        label: 'แก้ไข ' + (cat ? cat.name : '') + ' ' + amountText + ' ' + shortThaiDate(t.date)
+      }));
     });
     $('tx-empty').hidden = txs.length > 0;
   }
@@ -255,6 +299,7 @@
   function openAdd() {
     editingId = null;
     $('tx-form-title').textContent = 'เพิ่มรายการ';
+    $('tx-delete').hidden = true;
     $('tx-type-expense').checked = true;
     $('tx-type-income').checked = false;
     $('tx-amount').value = '';
@@ -276,6 +321,7 @@
     }
     editingId = id;
     $('tx-form-title').textContent = 'แก้ไขรายการ';
+    $('tx-delete').hidden = false;
     $('tx-type-expense').checked = tx.type === 'expense';
     $('tx-type-income').checked = tx.type === 'income';
     $('tx-amount').value = M.formatPlain(tx.amount); // คำนวณด้วยจำนวนเต็ม ไม่ผ่าน float
@@ -330,19 +376,21 @@
   }
 
   function onListClick(ev) {
-    var btn = ev.target.closest ? ev.target.closest('button[data-action]') : null;
-    if (!btn) return;
-    var id = btn.dataset.id;
-    if (btn.dataset.action === 'edit') {
-      openEdit(id);
-    } else if (btn.dataset.action === 'delete') {
-      if (!window.confirm('ลบรายการนี้?')) return;
-      var res = D.deleteTransaction(state, id);
-      if (!res.ok) {
-        toast(res.error, 'error');
-        return;
-      }
-      if (commit(res.state)) toast('ลบรายการแล้ว');
+    var btn = ev.target.closest ? ev.target.closest('button.tx-item') : null;
+    if (btn) openEdit(btn.dataset.id);
+  }
+
+  function onDelete() {
+    if (!editingId) return;
+    if (!window.confirm('ลบรายการนี้?')) return;
+    var res = D.deleteTransaction(state, editingId);
+    if (!res.ok) {
+      toast(res.error, 'error');
+      return;
+    }
+    if (commit(res.state)) {
+      closeDialog();
+      toast('ลบรายการแล้ว');
     }
   }
 
@@ -369,6 +417,7 @@
     $('month-next').addEventListener('click', function () { setMonth(M.addMonths(month, 1)); });
     $('btn-add').addEventListener('click', openAdd);
     $('tx-cancel').addEventListener('click', closeDialog);
+    $('tx-delete').addEventListener('click', onDelete);
     $('tx-dialog').addEventListener('close', function () { editingId = null; });
     $('tx-form').addEventListener('submit', onSubmit);
     $('tx-type-expense').addEventListener('change', function () { fillCategories('expense'); });
@@ -411,7 +460,9 @@
     download: download,
     toast: toast,
     getState: function () { return state; },
-    getMonth: function () { return month; }
+    getMonth: function () { return month; },
+    makeRow: makeRow,
+    shortThaiDate: shortThaiDate
   };
 
   if (document.readyState === 'loading') {

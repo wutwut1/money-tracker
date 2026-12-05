@@ -896,27 +896,6 @@ input[aria-invalid="true"] {
   backdrop-filter: saturate(160%) blur(8px);
 }
 
-/* มือถือ: แถว 1 = ชื่อแอป + ปุ่มธีม, แถว 2 = เลือกเดือน / จอกว้าง: อยู่แถวเดียว */
-.header-inner {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    "title theme"
-    "month month";
-  align-items: center;
-}
-
-.app-title { grid-area: title; }
-.month-nav { grid-area: month; justify-self: end; }
-.theme-toggle { grid-area: theme; }
-
-@media (min-width: 600px) {
-  .header-inner {
-    grid-template-columns: 1fr auto auto;
-    grid-template-areas: "title month theme";
-  }
-}
-
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -971,5 +950,368 @@ body,
 @media (prefers-reduced-motion: reduce) {
   body, .app-header, .card, .tx-list, .empty, .tab-bar, .btn, .theme-toggle {
     transition: none;
+  }
+}
+
+/* ==========================================================
+   เลย์เอาต์ v5: การ์ดสรุปแบบ hero, รายการแบ่งตามวัน, ปุ่มลอย
+   ========================================================== */
+:root {
+  --hero-from: #3a74e8;
+  --hero-to: #1f4fb8;
+  --hero-text: #ffffff;
+  --hero-soft: rgba(255, 255, 255, 0.16);
+  --hero-soft-hover: rgba(255, 255, 255, 0.26);
+  --icon-in-bg: #e6f4ec;
+  --icon-out-bg: #fdeeee;
+  --icon-save-bg: #f1ebfb;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+:root[data-theme="dark"] {
+  --hero-from: #2d5bbd;
+  --hero-to: #1b3576;
+  --icon-in-bg: #15301f;
+  --icon-out-bg: #3a1d20;
+  --icon-save-bg: #2a2242;
+}
+
+/* ส่วนหัว: ชื่อแอปซ้าย ปุ่มธีมขวา แถวเดียวเสมอ */
+.header-inner {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  flex: 0 0 auto;
+}
+
+/* การ์ดสรุปเดือน */
+.summary.hero {
+  display: block;
+  padding: 14px 16px 16px;
+  margin-bottom: 14px;
+  color: var(--hero-text);
+  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(31, 79, 184, 0.28);
+}
+
+.hero .month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.hero .month-label {
+  min-width: 9em;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.hero-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 0 3px;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--hero-text);
+  background: var(--hero-soft);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.hero-arrow:hover {
+  background: var(--hero-soft-hover);
+}
+
+.hero-arrow:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 2px;
+}
+
+.hero-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 4px 0 14px;
+}
+
+.hero-label {
+  font-size: 0.8125rem;
+  opacity: 0.85;
+}
+
+.hero-value {
+  font-size: 2.125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* ยอดคงเหลือติดลบ: ทำเป็นสีชมพูอ่อนบนพื้นน้ำเงิน */
+.hero-value.expense {
+  color: #ffd0d0;
+}
+
+.hero-value.income {
+  color: var(--hero-text);
+}
+
+.hero-stats {
+  display: flex;
+  gap: 10px;
+}
+
+.hero-stat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--hero-soft);
+  border-radius: 14px;
+}
+
+.hero-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-weight: 800;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.hero-icon-in { color: var(--income); }
+.hero-icon-out { color: var(--expense); }
+
+:root[data-theme="dark"] .hero-icon {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+:root[data-theme="dark"] .hero-icon-in { color: #127a3c; }
+:root[data-theme="dark"] .hero-icon-out { color: #c62828; }
+
+.hero-stat-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hero-stat-label {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.hero-stat-value {
+  font-size: 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* รายการ: หัววัน + แถวแตะได้ */
+.tx-list {
+  padding: 2px 0;
+}
+
+.tx-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tx-day-total {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tx-row {
+  display: block;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.tx-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 10px 8px 14px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tx-item:hover,
+.tx-item:active {
+  background: var(--hover);
+}
+
+.tx-item:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.tx-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-radius: 12px;
+  background: var(--track);
+}
+
+.tx-icon-in { background: var(--icon-in-bg); color: var(--income); }
+.tx-icon-out { background: var(--icon-out-bg); color: var(--expense); }
+.tx-icon-save { background: var(--icon-save-bg); color: var(--saving); }
+
+.tx-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tx-category {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-note {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-amount {
+  flex: 0 0 auto;
+  margin-left: 0;
+  font-size: 1rem;
+}
+
+.tx-chevron {
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+  color: var(--border);
+}
+
+.empty-icon {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 2rem;
+}
+
+/* ปุ่มลบในฟอร์มแก้ไข อยู่ซ้ายสุด */
+.dialog-actions .btn-delete {
+  flex: 0 0 auto;
+  margin-right: auto;
+}
+
+/* ปุ่มลอยเพิ่มรายการ (มุมขวาล่าง นิ้วโป้งกดถึง) */
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 54px;
+  padding: 0 22px 0 18px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--primary-text);
+  background: var(--primary);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(36, 87, 197, 0.38);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fab span {
+  font-size: 1.5rem;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.fab:hover {
+  background: var(--primary-hover);
+}
+
+.fab:active {
+  transform: scale(0.97);
+}
+
+.fab:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.mode-savings .summary.hero,
+.mode-savings .fab {
+  display: none;
+}
+
+/* เว้นที่ด้านล่างไม่ให้ปุ่มลอยบังรายการสุดท้าย และยก toast ขึ้นเหนือปุ่ม */
+main.container {
+  padding-bottom: calc(96px + var(--safe-bottom));
+}
+
+.toast {
+  bottom: calc(86px + var(--safe-bottom));
+}
+
+@media (min-width: 720px) {
+  .fab {
+    right: calc(50% - 360px + 20px);
   }
 }

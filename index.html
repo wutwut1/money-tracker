@@ -2,8 +2,10 @@
 <!--
   สัญญา id (ห้ามเปลี่ยน) ใช้ร่วมกับ js/app.js และ js/ui-*.js
 
-  ส่วนหัวและเดือน
+  ส่วนหัว: ชื่อแอป (ซ้าย) + ปุ่มธีม (ขวา)
   app-title          h1      ชื่อแอป
+
+  การ์ดสรุปเดือน (section.summary.hero): ตัวเลือกเดือนอยู่ในการ์ด
   month-prev         button  ไปเดือนก่อนหน้า
   month-next         button  ไปเดือนถัดไป
   month-label        span    ข้อความชื่อเดือนไทย + ปี พ.ศ. (เช่น "พฤศจิกายน 2569")
@@ -13,7 +15,7 @@
   sum-income         span    ยอดรายรับรวมของเดือน (เริ่มต้น ฿0.00)
   sum-expense        span    ยอดรายจ่ายรวมของเดือน (เริ่มต้น ฿0.00)
   sum-balance        span    ยอดคงเหลือของเดือน (เริ่มต้น ฿0.00) JS ใส่คลาส .income/.expense ตามเครื่องหมายได้
-  btn-add            button  เปิดฟอร์มเพิ่มรายการ
+  btn-add            button  ปุ่มลอยมุมขวาล่าง (.fab) เปิดฟอร์มเพิ่มรายการ
 
   แท็บ (ปุ่มมีคลาส .tab-btn และ data-tab="list|charts|budget|savings|settings", ปุ่มที่ active มี aria-selected="true")
   แท็บเงินออม: body มีคลาส .mode-savings และซ่อนส่วนที่เป็นของรายเดือน (เดือน การ์ดสรุป ปุ่มเพิ่มรายการ)
@@ -30,7 +32,7 @@
   panel-settings     section panel ตั้งค่า
 
   panel รายการ
-  tx-list            ul      container รายการของเดือน (JS เติม li.tx-row)
+  tx-list            ul      container รายการของเดือน (JS เติม li.tx-day หัววัน + li.tx-row > button.tx-item แตะเพื่อแก้ไข)
   tx-empty           p       ข้อความ "ยังไม่มีรายการในเดือนนี้" (JS สลับ hidden)
 
   panel กราฟ
@@ -51,7 +53,7 @@
   sv-list            ul      ประวัติเงินออมทั้งหมด (li.tx-row)
   sv-empty           p       ข้อความเมื่อยังไม่มีเงินออม
   sv-dialog / sv-form / sv-form-title / sv-type-deposit / sv-type-withdraw
-  sv-amount / sv-amount-error / sv-date / sv-note / sv-save / sv-cancel   ฟอร์มฝาก/ถอน/แก้ไขเงินออม
+  sv-amount / sv-amount-error / sv-date / sv-note / sv-save / sv-cancel / sv-delete   ฟอร์มฝาก/ถอน/แก้ไขเงินออม (sv-list แตะแถวเพื่อแก้ไข)
 
   panel ตั้งค่า: หมวดหมู่
   cat-list-expense   ul      container รายการหมวดรายจ่าย
@@ -81,6 +83,7 @@
   tx-note            input   โน้ต (ไม่บังคับ)
   tx-save            button  ปุ่มบันทึก (type=submit ของ tx-form)
   tx-cancel          button  ปุ่มยกเลิก (ปิด dialog)
+  tx-delete          button  ปุ่มลบ (แสดงเฉพาะตอนแก้ไข)
 
   แจ้งเตือน
   toast              div     กล่องแจ้งเตือน role=alert aria-live (ใส่คลาส .show เพื่อแสดง)
@@ -96,17 +99,12 @@
   <meta name="theme-color" content="#ffffff">
   <!-- ตั้งธีมก่อนวาดหน้า กันจอกะพริบสีขาว (รายชื่อธีมอยู่ใน js/theme.js) -->
   <script>try { var t = localStorage.getItem('money-tracker-theme'); if (t === 'dark') { document.documentElement.setAttribute('data-theme', t); document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a212b'); } } catch (e) {}</script>
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <header class="app-header">
     <div class="container header-inner">
-      <h1 id="app-title" class="app-title">บัญชีรายรับรายจ่าย</h1>
-      <div class="month-nav">
-        <button type="button" id="month-prev" class="btn btn-icon" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">&#8249;</button>
-        <span id="month-label" class="month-label" aria-live="polite">-</span>
-        <button type="button" id="month-next" class="btn btn-icon" aria-label="เดือนถัดไป" title="เดือนถัดไป">&#8250;</button>
-      </div>
+      <h1 id="app-title" class="app-title"><img src="icons/favicon.png" alt="" class="app-logo">บัญชีรายรับรายจ่าย</h1>
       <button type="button" id="theme-toggle" class="theme-toggle" aria-label="เปลี่ยนธีม" title="เปลี่ยนธีม">
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
         <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
@@ -115,22 +113,33 @@
   </header>
 
   <main class="container">
-    <section class="summary" aria-label="สรุปเดือน">
-      <div class="card summary-card">
-        <span class="card-label">รายรับ</span>
-        <span id="sum-income" class="card-value income">฿0.00</span>
+    <section class="summary hero" aria-label="สรุปเดือน">
+      <div class="month-nav">
+        <button type="button" id="month-prev" class="hero-arrow" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">&#8249;</button>
+        <span id="month-label" class="month-label" aria-live="polite">-</span>
+        <button type="button" id="month-next" class="hero-arrow" aria-label="เดือนถัดไป" title="เดือนถัดไป">&#8250;</button>
       </div>
-      <div class="card summary-card">
-        <span class="card-label">รายจ่าย</span>
-        <span id="sum-expense" class="card-value expense">฿0.00</span>
+      <div class="hero-balance">
+        <span class="hero-label">คงเหลือเดือนนี้</span>
+        <span id="sum-balance" class="hero-value">฿0.00</span>
       </div>
-      <div class="card summary-card">
-        <span class="card-label">คงเหลือ</span>
-        <span id="sum-balance" class="card-value">฿0.00</span>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="hero-icon hero-icon-in" aria-hidden="true">&#8595;</span>
+          <span class="hero-stat-text">
+            <span class="hero-stat-label">รายรับ</span>
+            <span id="sum-income" class="hero-stat-value">฿0.00</span>
+          </span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-icon hero-icon-out" aria-hidden="true">&#8593;</span>
+          <span class="hero-stat-text">
+            <span class="hero-stat-label">รายจ่าย</span>
+            <span id="sum-expense" class="hero-stat-value">฿0.00</span>
+          </span>
+        </div>
       </div>
     </section>
-
-    <button type="button" id="btn-add" class="btn btn-primary btn-add">+ เพิ่มรายการ</button>
 
     <nav id="tab-bar" class="tab-bar" role="tablist" aria-label="เมนู">
       <button type="button" id="tab-btn-list" class="tab-btn" role="tab" data-tab="list" aria-controls="panel-list" aria-selected="true">รายการ</button>
@@ -143,7 +152,7 @@
     <!-- รายการ -->
     <section id="panel-list" class="panel" role="tabpanel" aria-labelledby="tab-btn-list">
       <ul id="tx-list" class="tx-list"></ul>
-      <p id="tx-empty" class="empty muted">ยังไม่มีรายการในเดือนนี้</p>
+      <p id="tx-empty" class="empty muted"><span class="empty-icon" aria-hidden="true">📝</span>ยังไม่มีรายการในเดือนนี้<br>กดปุ่ม "+ เพิ่มรายการ" มุมขวาล่าง</p>
     </section>
 
     <!-- กราฟ -->
@@ -194,7 +203,7 @@
       </div>
       <h2 class="section-title">ประวัติเงินออม</h2>
       <ul id="sv-list" class="tx-list"></ul>
-      <p id="sv-empty" class="empty muted">ยังไม่มีเงินออม ถ้ามีเงินเก็บอยู่แล้ว กด "+ ฝาก" แล้วใส่ยอดที่มีตอนนี้</p>
+      <p id="sv-empty" class="empty muted"><span class="empty-icon" aria-hidden="true">🐷</span>ยังไม่มีเงินออม<br>ถ้ามีเงินเก็บอยู่แล้ว กด "+ ฝาก" แล้วใส่ยอดที่มีตอนนี้</p>
     </section>
 
     <!-- ตั้งค่า -->
@@ -239,6 +248,8 @@
     </section>
   </main>
 
+  <button type="button" id="btn-add" class="fab" aria-label="เพิ่มรายการ"><span aria-hidden="true">+</span> เพิ่มรายการ</button>
+
   <!-- ฟอร์มเพิ่ม/แก้รายการ -->
   <dialog id="tx-dialog" class="dialog" aria-labelledby="tx-form-title">
     <form id="tx-form" class="tx-form" novalidate>
@@ -278,6 +289,7 @@
       </label>
 
       <div class="btn-row dialog-actions">
+        <button type="button" id="tx-delete" class="btn btn-danger btn-delete" hidden>ลบ</button>
         <button type="button" id="tx-cancel" class="btn">ยกเลิก</button>
         <button type="submit" id="tx-save" class="btn btn-primary">บันทึก</button>
       </div>
@@ -318,6 +330,7 @@
       </label>
 
       <div class="btn-row dialog-actions">
+        <button type="button" id="sv-delete" class="btn btn-danger btn-delete" hidden>ลบ</button>
         <button type="button" id="sv-cancel" class="btn">ยกเลิก</button>
         <button type="submit" id="sv-save" class="btn btn-primary">บันทึก</button>
       </div>
@@ -327,14 +340,14 @@
   <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
 
   <!-- ?v= ต้องเพิ่มทุกครั้งที่แก้ไฟล์ js/css เพื่อให้มือถือโหลดไฟล์ใหม่พร้อมกันทั้งชุด -->
-  <script src="js/theme.js?v=4"></script>
-  <script src="js/money.js?v=4"></script>
-  <script src="js/data.js?v=4"></script>
-  <script src="js/reports.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script src="js/ui-charts.js?v=4"></script>
-  <script src="js/ui-budget.js?v=4"></script>
-  <script src="js/ui-savings.js?v=4"></script>
-  <script src="js/ui-settings.js?v=4"></script>
+  <script src="js/theme.js?v=5"></script>
+  <script src="js/money.js?v=5"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/reports.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script src="js/ui-charts.js?v=5"></script>
+  <script src="js/ui-budget.js?v=5"></script>
+  <script src="js/ui-savings.js?v=5"></script>
+  <script src="js/ui-settings.js?v=5"></script>
 </body>
 </html>
